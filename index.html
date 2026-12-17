@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#181a1f" />
+  <title>Idea Loop</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-alt: #f0f2f5;
+      --border: #dfe3e8;
+      --text: #181a1f;
+      --muted: #636b78;
+      --accent: #181a1f;
+      --accent-text: #ffffff;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+    [data-theme="dark"] {
+      --bg: #101216;
+      --surface: #181b21;
+      --surface-alt: #21252e;
+      --border: #2c323e;
+      --text: #eceff4;
+      --muted: #9aa3b2;
+      --accent: #eceff4;
+      --accent-text: #101216;
+      --warn: #f59e0b;
+      --danger: #f87171;
+      --ok: #4ade80;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.busy { background: var(--warn); }
+    .dot.err { background: var(--danger); }
+    .hdr-actions { display: flex; gap: 8px; align-items: center; }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.danger { color: var(--danger); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    main { max-width: 640px; margin: 0 auto; padding: 14px; }
+    .banner {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .card-title { font-weight: 650; font-size: 1rem; line-height: 1.3; margin: 0; }
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .meta .stale { color: var(--warn); font-weight: 600; }
+    .ext-link {
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 0.75rem;
+    }
+    .next-box {
+      margin-top: 10px;
+      padding: 9px 11px;
+      background: var(--surface-alt);
+      border-radius: 8px;
+      font-size: 0.88rem;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+    .next-label {
+      display: block;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .notes-wrap {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .card.open .notes-wrap { display: block; }
+    .note-item {
+      font-size: 0.84rem;
+      line-height: 1.4;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--surface-alt);
+    }
+    .note-item:last-child { border-bottom: none; }
+    .note-date {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-right: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .card-actions {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-actions-right { display: flex; gap: 6px; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 40px 16px;
+      font-size: 0.9rem;
+    }
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 10;
+    }
+    nav button {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      padding: 14px 8px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    nav button.active {
+      color: var(--text);
+      font-weight: 700;
+      box-shadow: inset 0 2px 0 var(--text);
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 30;
+    }
+    .overlay.show { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border-radius: 16px 16px 0 0;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border);
+    }
+    .sheet h3 { margin: 0 0 12px; font-size: 1rem; }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      font: inherit;
+      font-size: 0.92rem;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+    }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .sheet-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin: 4px 0 10px; }
+    .toast {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 40;
+      max-width: 90%;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="syncDot" class="dot" title="Sync status"></span>
+      <span>Idea Loop</span>
+    </div>
+    <div class="hdr-actions">
+      <button id="newBtn" class="primary">+ New</button>
+      <button id="themeBtn" aria-label="Toggle theme">◐</button>
+      <button id="settingsBtn" aria-label="Settings">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="setupBanner" class="banner" style="display:none;">
+      <span>Connect your Google Apps Script URL to sync.</span>
+      <button id="openSetupBtn">Setup</button>
+    </div>
+    <div id="queueBanner" class="banner" style="display:none;">
+      <span id="queueText">Pending offline sync</span>
+      <button id="retryQueueBtn">Retry</button>
+    </div>
+    <div id="list"></div>
+  </main>
+
+  <nav>
+    <button id="tabActive" class="active">Active (0/2)</button>
+    <button id="tabParked">Parked (0)</button>
+  </nav>
+
+  <!-- Log Modal -->
+  <div id="logModal" class="overlay">
+    <div class="sheet">
+      <h3 id="logTitle">Log Note</h3>
+      <div class="field">
+        <label for="logNote">1-line update (what worked, changed, or blocked)</label>
+        <textarea id="logNote" placeholder="e.g. Spoke to 2 founders; compliance doc is the real wedge."></textarea>
+      </div>
+      <div class="field">
+        <label for="logNext">Next tiny step</label>
+        <input id="logNext" type="text" placeholder="What to pick up next time" />
+      </div>
+      <div class="field">
+        <label for="logLink">Doc / Reference link (optional)</label>
+        <input id="logLink" type="url" placeholder="https://docs.google.com/..." />
+      </div>
+      <div class="sheet-actions">
+        <button data-close="logModal">Cancel</button>
+        <button id="saveLogBtn" class="primary">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Idea Modal -->
+  <div id="newModal" class="overlay">
+    <div class="sheet">
+      <h3>New Idea</h3>
+      <p id="slotHint" class="hint"></p>
+      <div class="field">
+        <label for="newTitle">Title</label>
+        <input id="newTitle" type="text" placeholder="e.g. Export Readiness Advisory" />
+      </div>
+      <div class="field">
+        <label for="newNext">First tiny step</label>
+        <input id="newNext" type="text" placeholder="e.g. Outline 3 LinkedIn teardown topics" />
+      </div>
+      <div class="field">
+        <label for="newLink">Link (optional)</label>
+        <input id="newLink" type="url" placeholder="https://..." />
+      </div>
+      <div class="sheet-actions">
+        <button data-close="newModal">Cancel</button>
+        <button id="saveNewBtn" class="primary">Add Idea</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="overlay">
+    <div class="sheet">
+      <h3>Sync & Setup</h3>
+      <div class="field">
+        <label for="cfgUrl">Apps Script Web App URL</label>
+        <input id="cfgUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="field">
+        <label for="cfgToken">Secret Passphrase (matches SECRET in Code.gs)</label>
+        <input id="cfgToken" type="password" placeholder="change-this-passphrase" />
+      </div>
+      <div class="sheet-actions">
+        <button id="installBtn" type="button" style="display:none;margin-right:auto;">Install App</button>
+        <button data-close="settingsModal">Close</button>
+        <button id="saveCfgBtn" class="primary">Save & Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const K_CFG = "idealoop_cfg_v1";
+    const K_DATA = "idealoop_data_v1";
+    const K_QUEUE = "idealoop_queue_v1";
+    const K_THEME = "idealoop_theme_v1";
+
+    let cfg = loadJson(K_CFG, { url: "", token: "" });
+    let state = loadJson(K_DATA, { ideas: [], notes: [] });
+    let queue = loadJson(K_QUEUE, []);
+    let currentTab = "Active";
+    let openIds = new Set();
+    let activeLogId = null;
+    let deferredInstallPrompt = null;
+
+    const $ = id => document.getElementById(id);
+
+    function loadJson(k, fallback) {
+      try { return JSON.parse(localStorage.getItem(k)) || fallback; }
+      catch { return fallback; }
+    }
+    function saveJson(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])
+      );
+    }
+    function safeUrl(u) {
+      const s = String(u || "").trim();
+      return /^https?:\/\//i.test(s) ? s : "";
+    }
+    function daysAgo(iso) {
+      if (!iso) return { label: "—", stale: false };
+      const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+      if (isNaN(diff) || diff <= 0) return { label: "Today", stale: false };
+      if (diff === 1) return { label: "1d ago", stale: false };
+      return { label: diff + "d ago", stale: diff >= 14 };
+    }
+    function shortDate(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return "";
+      return d.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    }
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+    function setDot(mode) {
+      $("syncDot").className = "dot " + mode;
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem(K_THEME, t);
+    }
+    const initTheme = localStorage.getItem(K_THEME) ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyTheme(initTheme);
+
+    function render() {
+      $("setupBanner").style.display = cfg.url ? "none" : "flex";
+      $("queueBanner").style.display = queue.length ? "flex" : "none";
+      if (queue.length) $("queueText").textContent = queue.length + " unsynced update(s) saved locally";
+
+      const active = state.ideas.filter(i => i.status === "Active");
+      const parked = state.ideas.filter(i => i.status === "Parked");
+
+      $("tabActive").textContent = `Active (${active.length}/2)`;
+      $("tabParked").textContent = `Parked (${parked.length})`;
+      $("tabActive").classList.toggle("active", currentTab === "Active");
+      $("tabParked").classList.toggle("active", currentTab === "Parked");
+
+      const items = currentTab === "Active" ? active : parked;
+      if (!items.length) {
+        $("list").innerHTML = `<div class="empty">${
+          currentTab === "Active"
+            ? "No active ideas. Tap <b>+ New</b> or restore a parked idea."
+            : "No parked ideas."
+        }</div>`;
+        return;
+      }
+
+      $("list").innerHTML = items.map(idea => {
+        const age = daysAgo(idea.lastTouched);
+        const link = safeUrl(idea.link);
+        const notes = state.notes
+          .filter(n => n.ideaId === idea.id)
+          .sort((a, b) => new Date(b.date) - new Date(a.date));
+        const isOpen = openIds.has(idea.id);
+
+        const notesHtml = notes.length
+          ? notes.map(n => `<div class="note-item"><span class="note-date">${esc(shortDate(n.date))}</span>${esc(n.note)}</div>`).join("")
+          : `<div class="note-item" style="color:var(--muted)">No notes yet.</div>`;
+
+        const actions = currentTab === "Active"
+          ? `<button class="primary" data-act="log" data-id="${esc(idea.id)}">+ Log</button>
+             <div class="card-actions-right">
+               <button data-act="park" data-id="${esc(idea.id)}">Park</button>
+               <button class="danger" data-act="drop" data-id="${esc(idea.id)}">Drop</button>
+             </div>`
+          : `<button class="primary" data-act="restore" data-id="${esc(idea.id)}">Restore</button>
+             <div class="card-actions-right">
+               <button class="danger" data-act="drop" data-id="${esc(idea.id)}">Drop</button>
+             </div>`;
+
+        return `
+          <div class="card ${isOpen ? "open" : ""}" data-card="${esc(idea.id)}">
+            <div class="card-top" data-toggle="${esc(idea.id)}">
+              <h2 class="card-title">${esc(idea.title)}</h2>
+              <div class="meta">
+                ${link ? `<a class="ext-link" href="${esc(link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Link ↗</a>` : ""}
+                <span class="${age.stale ? "stale" : ""}">${esc(age.label)}</span>
+                <span>${isOpen ? "▾" : "▸"} ${notes.length}</span>
+              </div>
+            </div>
+            <div class="next-box" data-toggle="${esc(idea.id)}">
+              <span class="next-label">Next Step</span>
+              ${esc(idea.nextStep || "Not set")}
+            </div>
+            <div class="notes-wrap">${notesHtml}</div>
+            <div class="card-actions">${actions}</div>
+          </div>`;
+      }).join("");
+    }
+
+    function applyOptimistic(payload) {
+      const now = new Date().toISOString();
+      if (payload.action === "addIdea") {
+        const activeCount = state.ideas.filter(i => i.status === "Active").length;
+        state.ideas.push({
+          id: payload.id,
+          title: payload.title,
+          status: activeCount < 2 ? "Active" : "Parked",
+          nextStep: payload.nextStep || "",
+          lastTouched: now,
+          link: payload.link || ""
+        });
+      } else {
+        const idea = state.ideas.find(i => i.id === payload.ideaId);
+        if (!idea) return;
+        idea.lastTouched = now;
+        if (payload.action === "logNote") {
+          if (payload.note) state.notes.push({ date: now, ideaId: idea.id, note: payload.note });
+          if (payload.nextStep !== undefined) idea.nextStep = payload.nextStep;
+          if (payload.link !== undefined) idea.link = payload.link;
+        } else if (payload.action === "updateStatus") {
+          idea.status = payload.status;
+        }
+      }
+      saveJson(K_DATA, state);
+      render();
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(cfg.url, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, token: cfg.token })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        const err = new Error(data.error || "Sync failed");
+        err.isApiError = true;
+        throw err;
+      }
+      return data;
+    }
+
+    async function syncFromServer() {
+      if (!cfg.url) return;
+      setDot("busy");
+      try {
+        await flushQueue(true);
+        const u = cfg.url + (cfg.url.includes("?") ? "&" : "?") + "token=" + encodeURIComponent(cfg.token);
+        const res = await fetch(u, { redirect: "follow" });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || "Unauthorized");
+        state = { ideas: data.ideas, notes: data.notes };
+        saveJson(K_DATA, state);
+        setDot("ok");
+        render();
+      } catch (err) {
+        setDot("err");
+        toast(err.message || "Offline — showing cached data");
+      }
+    }
+
+    async function dispatch(payload) {
+      applyOptimistic(payload);
+      if (!cfg.url) {
+        toast("Saved locally (connect Sheet in ⚙)");
+        return;
+      }
+      setDot("busy");
+      try {
+        const data = await apiPost(payload);
+        state = { ideas: data.ideas, notes: data.notes };
+        saveJson(K_DATA, state);
+        setDot("ok");
+        render();
+      } catch (err) {
+        if (err.isApiError) {
+          setDot("err");
+          toast(err.message);
+          syncFromServer();
+          return;
+        }
+        queue.push(payload);
+        saveJson(K_QUEUE, queue);
+        setDot("err");
+        render();
+        toast("Offline — queued for sync");
+      }
+    }
+
+    async function flushQueue(silent) {
+      if (!queue.length || !cfg.url) return;
+      setDot("busy");
+      while (queue.length) {
+        try {
+          const data = await apiPost(queue[0]);
+          queue.shift();
+          saveJson(K_QUEUE, queue);
+          state = { ideas: data.ideas, notes: data.notes };
+          saveJson(K_DATA, state);
+        } catch (err) {
+          if (err.isApiError) {
+            queue.shift();
+            saveJson(K_QUEUE, queue);
+            if (!silent) toast("Skipped: " + err.message);
+            continue;
+          }
+          setDot("err");
+          if (!silent) toast("Still offline");
+          render();
+          return;
+        }
+      }
+      setDot("ok");
+      render();
+      if (!silent) toast("All updates synced");
+    }
+
+    // Event bindings
+    $("tabActive").onclick = () => { currentTab = "Active"; render(); };
+    $("tabParked").onclick = () => { currentTab = "Parked"; render(); };
+    $("themeBtn").onclick = () => applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    $("retryQueueBtn").onclick = () => flushQueue(false);
+
+    function openSettings() {
+      $("cfgUrl").value = cfg.url || "";
+      $("cfgToken").value = cfg.token || "";
+      $("installBtn").style.display = deferredInstallPrompt ? "inline-block" : "none";
+      $("settingsModal").classList.add("show");
+    }
+    $("settingsBtn").onclick = openSettings;
+    $("openSetupBtn").onclick = openSettings;
+
+    $("saveCfgBtn").onclick = () => {
+      cfg = { url: $("cfgUrl").value.trim(), token: $("cfgToken").value.trim() };
+      saveJson(K_CFG, cfg);
+      $("settingsModal").classList.remove("show");
+      syncFromServer();
+    };
+
+    $("installBtn").onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      $("installBtn").style.display = "none";
+    };
+
+    $("newBtn").onclick = () => {
+      const activeCount = state.ideas.filter(i => i.status === "Active").length;
+      $("slotHint").textContent = activeCount >= 2
+        ? "2/2 Active slots full — this idea will be saved in Parked."
+        : `Active slot ${activeCount + 1} of 2 open — will start in Active.`;
+      $("newTitle").value = "";
+      $("newNext").value = "";
+      $("newLink").value = "";
+      $("newModal").classList.add("show");
+      setTimeout(() => $("newTitle").focus(), 50);
+    };
+
+    $("saveNewBtn").onclick = () => {
+      const title = $("newTitle").value.trim();
+      if (!title) return toast("Enter a title");
+      const id = "ID-" + Date.now().toString(36).toUpperCase();
+      $("newModal").classList.remove("show");
+      dispatch({
+        action: "addIdea",
+        id,
+        title,
+        nextStep: $("newNext").value.trim(),
+        link: $("newLink").value.trim()
+      });
+    };
+
+    $("saveLogBtn").onclick = () => {
+      if (!activeLogId) return;
+      const note = $("logNote").value.trim();
+      const nextStep = $("logNext").value.trim();
+      const link = $("logLink").value.trim();
+      if (!note && !nextStep) return toast("Add a note or next step");
+      $("logModal").classList.remove("show");
+      openIds.add(activeLogId);
+      dispatch({ action: "logNote", ideaId: activeLogId, note, nextStep, link });
+    };
+
+    $("list").onclick = e => {
+      const btn = e.target.closest("button[data-act]");
+      if (btn) {
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        const idea = state.ideas.find(i => i.id === id);
+        if (!idea) return;
+
+        if (act === "log") {
+          activeLogId = id;
+          $("logTitle").textContent = idea.title;
+          $("logNote").value = "";
+          $("logNext").value = idea.nextStep || "";
+          $("logLink").value = idea.link || "";
+          $("logModal").classList.add("show");
+          setTimeout(() => $("logNote").focus(), 50);
+        } else if (act === "park") {
+          dispatch({ action: "updateStatus", ideaId: id, status: "Parked" });
+          toast("Moved to Parked");
+        } else if (act === "restore") {
+          const activeCount = state.ideas.filter(i => i.status === "Active").length;
+          if (activeCount >= 2) return toast("Max 2 active ideas. Park or drop one first.");
+          dispatch({ action: "updateStatus", ideaId: id, status: "Active" });
+          currentTab = "Active";
+          toast("Restored to Active");
+        } else if (act === "drop") {
+          if (!confirm(`Drop "${idea.title}"? It will be removed from the app, while staying saved in your Google Sheet.`)) return;
+          dispatch({ action: "updateStatus", ideaId: id, status: "Dropped" });
+          toast("Dropped");
+        }
+        return;
+      }
+
+      const toggle = e.target.closest("[data-toggle]");
+      if (toggle) {
+        const id = toggle.dataset.toggle;
+        openIds.has(id) ? openIds.delete(id) : openIds.add(id);
+        render();
+      }
+    };
+
+    document.querySelectorAll("[data-close]").forEach(b => {
+      b.onclick = () => $(b.dataset.close).classList.remove("show");
+    });
+    document.querySelectorAll(".overlay").forEach(ov => {
+      ov.onclick = e => { if (e.target === ov) ov.classList.remove("show"); };
+    });
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    window.addEventListener("online", () => flushQueue(false));
+
+    render();
+    syncFromServer();
+  </script>
+</body>
+</html>
